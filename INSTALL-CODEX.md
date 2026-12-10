@@ -79,6 +79,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\Projects\TrafficMonit
 
 ## 后续更新与回滚
 
+2026-12-10（Windows）：重启脚本提权后只等待 PowerShell 子脚本退出，避免把常驻的 TrafficMonitor 进程也纳入等待。主窗口仍遵循安装目录 `config.ini` 的 `hide_main_window` 设置。
+
 更新两个仓库后，再运行同一安装命令，通常不带 `-ApplyPreferredSettings`。`RestartTrafficMonitor.cmd` 默认启动宿主仓库根目录的 `TrafficMonitor.exe`，并安装相邻插件仓库最新编译的 DLL；它不启动 `Bin\x64\Release` 中的构建副本。独立指定目录的更新使用 `InstallFromRepos.ps1` 的 `-InstallDirectory` 参数。
 
 回滚前正常退出宿主，把相应备份中的旧 EXE、依赖 DLL、Codex 插件和配置恢复到安装目录，再启动。保留更新期间产生的流量历史，除非用户明确要求回滚历史数据。

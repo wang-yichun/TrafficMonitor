@@ -58,7 +58,12 @@ try {
         $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Elevated' -f $PSCommandPath
         if ($ImportSToolsSettings) { $arguments += ' -ImportSToolsSettings' }
         if ($UseRepositorySettings) { $arguments += ' -UseRepositorySettings' }
-        $child = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList $arguments -Verb RunAs -Wait -PassThru
+        # Start-Process -Wait waits for the elevated process tree, including the
+        # long-running TrafficMonitor.exe it starts. Wait on this process handle
+        # directly so the launcher can return after the elevated script exits.
+        $child = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList $arguments -Verb RunAs -PassThru
+        $child.WaitForExit()
+        $child.Refresh()
         exit $child.ExitCode
     }
 
