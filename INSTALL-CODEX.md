@@ -96,3 +96,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\Projects\TrafficMonit
 ## 下次可以直接交给 Codex 的提示
 
 “请读取 TrafficMonitor 仓库的 INSTALL-CODEX.md，在这台 Windows 电脑上从两个 fork 的 codex/codex-usage-plugin 分支安装宿主和独立 Codex 插件，使用首选配置。保留已有配置和流量历史的备份，自动构建、安装插件并验收实际进程路径与 DLL 哈希。”
+
+2026-12-18：非水平任务栏布局中，上传、下载和总速度按 C/M/G 内置项目的最大预估宽度分配。内置项目文字超出各自区域时独立缩小字体，插件继续自行绘制。Windows x64 Release 构建通过，实际任务栏显示需观察。

@@ -152,6 +152,7 @@ protected:
 
     UINT m_taskbar_dpi{};//TaskBarDlg自身专用dpi
 
+    std::map<int, std::unique_ptr<CFont>> m_fitted_fonts;
     CFont m_font;			//字体
 
     CDC* m_pDC{};		//窗口的DC，用来计算窗口的宽度

@@ -192,7 +192,58 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
             if (iter->IsPlugin())
                 DrawPluginItem(draw, iter->PluginItem(), item_rect, iter->item_width.label_width, iter->is_double_line);
             else
-                DrawDisplayItem(draw, iter->ItemType(), item_rect, iter->item_width.label_width, iter->is_double_line);
+            {
+                // Fit each built-in item independently to its allocated rectangle.
+                const auto type = iter->ItemType();
+                const CString label = theApp.m_taskbar_data.disp_str.GetConst(type).c_str();
+                const CString value = CommonDisplayItem(type).GetItemValueText(false);
+                const bool stacked = iter->is_double_line && !label.IsEmpty();
+                CFont* fitted_font = nullptr;
+                int label_width = iter->item_width.label_width;
+                auto old_font = m_pDC->SelectObject(&m_font);
+                LOGFONT lf{};
+                m_font.GetLogFont(&lf);
+                auto fits = [&]()
+                {
+                    const CSize label_size = m_pDC->GetTextExtent(label);
+                    const CSize value_size = m_pDC->GetTextExtent(value);
+                    const int width = iter->is_double_line ? max(label_size.cx, value_size.cx) : label_size.cx + value_size.cx;
+                    const int height = stacked ? item_rect.Height() / 2 : item_rect.Height();
+                    return width <= item_rect.Width() && max(label_size.cy, value_size.cy) <= height;
+                };
+                if (!fits())
+                {
+                    const int sign = lf.lfHeight < 0 ? -1 : 1;
+                    const int original_height = abs(lf.lfHeight);
+                    for (int height = original_height - 1; height >= 1; --height)
+                    {
+                        lf.lfHeight = sign * height;
+                        lf.lfWidth = 0;
+                        auto& cached = m_fitted_fonts[height];
+                        if (!cached)
+                        {
+                            cached = std::make_unique<CFont>();
+                            if (!cached->CreateFontIndirect(&lf))
+                            {
+                                cached.reset();
+                                break;
+                            }
+                        }
+                        m_pDC->SelectObject(cached.get());
+                        if (fits() || height == 1)
+                        {
+                            fitted_font = cached.get();
+                            label_width = m_pDC->GetTextExtent(label).cx;
+                            draw.SetFont(fitted_font);
+                            break;
+                        }
+                        m_pDC->SelectObject(&m_font);
+                    }
+                }
+                DrawDisplayItem(draw, type, item_rect, label_width, iter->is_double_line);
+                draw.SetFont(&m_font);
+                m_pDC->SelectObject(old_font);
+            }
         }
     }
 
@@ -741,6 +792,7 @@ CString CTaskBarDlg::GetMouseTipsInfo()
 
 void CTaskBarDlg::SetTextFont()
 {
+    m_fitted_fonts.clear();
     //如果m_font已经关联了一个字体资源对象，则释放它
     if (m_font.m_hObject)
     {
@@ -801,6 +853,21 @@ void CTaskBarDlg::CalculateWindowSize()
             //数值宽度
             CString sample_str = iter->GetItemValueSampleText(false);
             item_widths[*iter].value_width = m_pDC->GetTextExtent(sample_str).cx;
+        }
+    }
+
+    // Use the C/M/G column width for network speeds in stacked layouts.
+    // Actual speed text is fitted when drawing, so long units cannot widen the column.
+    if (!horizontal_arrange && m_taskbar_on_top_or_bottom)
+    {
+        const int reference_width = max(item_widths[CommonDisplayItem(TDI_CPU)].TotalWidth(),
+            max(item_widths[CommonDisplayItem(TDI_MEMORY)].TotalWidth(),
+                item_widths[CommonDisplayItem(TDI_GPU_USAGE)].TotalWidth()));
+        for (auto type : { TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED })
+        {
+            auto& width = item_widths[CommonDisplayItem(type)];
+            width.label_width = min(width.label_width, reference_width);
+            width.value_width = reference_width - width.label_width;
         }
     }
 
