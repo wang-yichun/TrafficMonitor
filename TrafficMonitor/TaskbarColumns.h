@@ -10,6 +10,7 @@ namespace TaskbarColumns
         int row_width, column_width;
         bool exclusive;
         const void* shared_border_group;
+        int segments = 0, inset = 0, gap = 0, minimum_width = 0;
     };
 
     struct Cell
@@ -24,7 +25,40 @@ namespace TaskbarColumns
         std::vector<Cell> cells;
     };
 
-    inline Layout Arrange(const std::vector<Item>& items, int space, int margin, int regular_height, int triple_height)
+    // Choose a shared width within the permitted growth. All dimensions are device pixels.
+    inline int FitSegments(const std::vector<Item>& items, size_t first, int count, int width, int growth)
+    {
+        int best = width;
+        long long best_shortfall = -1, best_remainder = -1;
+        for (int candidate = width; candidate <= width + growth; ++candidate)
+        {
+            long long shortfall = 0, remainder = 0;
+            bool valid = true, has_segments = false;
+            for (int i = 0; i < count; ++i)
+            {
+                const auto& item = items[first + i];
+                if (item.segments <= 0 || item.inset < 0 || item.gap < 0) continue;
+                const long long available = static_cast<long long>(candidate) - item.inset
+                    - static_cast<long long>(item.segments - 1) * item.gap;
+                if (available < item.segments) { valid = false; break; }
+                has_segments = true;
+                const long long cell = available / item.segments;
+                shortfall += (std::max)(0LL, static_cast<long long>(item.minimum_width) - cell);
+                remainder += available % item.segments;
+            }
+            if (!has_segments || !valid) continue;
+            if (best_shortfall < 0 || shortfall < best_shortfall ||
+                (shortfall == best_shortfall && remainder < best_remainder))
+            {
+                best = candidate;
+                best_shortfall = shortfall;
+                best_remainder = remainder;
+            }
+        }
+        return best;
+    }
+
+    inline Layout Arrange(const std::vector<Item>& items, int space, int margin, int regular_height, int triple_height, int width_growth = 0)
     {
         // Use a common integer row height, leaving any rounding pixels outside.
         const int row_limit = triple_height > 0 ? 3 : 2;
@@ -44,6 +78,7 @@ namespace TaskbarColumns
                 }
             }
             if (count == 1) width = items[first].column_width;
+            if (width_growth > 0) width = FitSegments(items, first, count, width, width_growth);
             if (count == 3) layout.height = triple_height;
             const int left = layout.width;
             const int right = left + width;

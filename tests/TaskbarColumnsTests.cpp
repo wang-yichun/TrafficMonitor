@@ -33,6 +33,15 @@ int main()
     const int group = 1;
     const Item codex{ 500, 500, true, nullptr };
     const Item work{ 165, 165, false, &group }, mini{ 185, 185, false, &group }, trae{ 120, 120, false, &group };
+    const Item ten{ 108, 108, false, &group, 10, 4, 1, 2 };
+    const Item six{ 105, 105, false, &group, 6, 4, 1, 2 };
+    const auto fitted = Arrange({ ten, six }, 9, 0, 32, 0, 24);
+    assert(fitted.cells[0].right - fitted.cells[0].left == 123);
+    assert(fitted.cells[1].right == fitted.cells[0].right);
+    assert(Arrange({ ten, six }, 9, 0, 32, 0).cells[0].right == 117);
+    assert(FitSegments({ ten, six }, 0, 2, 108, 0) == 108);
+    const Item narrow{ 12, 12, false, &group, 4, 4, 1, 3 };
+    assert(FitSegments({ narrow }, 0, 1, 12, 8) == 19);
     for (int dpi : { 96, 120, 144, 192 })
     {
         const int regular = 32 * dpi / 96;

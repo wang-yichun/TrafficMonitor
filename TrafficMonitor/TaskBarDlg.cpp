@@ -922,15 +922,25 @@ void CTaskBarDlg::CalculateWindowSize()
                 auto* plugin = custom ? theApp.m_plugins.GetPluginByItem(custom) : nullptr;
                 const bool share = plugin && plugin->GetAPIVersion() >= 4 && custom->IsCustomDraw() &&
                     custom->OnItemInfo(IPluginItem::IIT_TASKBAR_SHARED_BORDER, nullptr, nullptr);
-                items.push_back({ item.item_width.TotalWidth(), item.item_width.MaxWidth(),
-                    item.IsDoubleLineExclusive(), share ? plugin : nullptr });
+                TaskbarColumns::Item column_item{ item.item_width.TotalWidth(), item.item_width.MaxWidth(),
+                    item.IsDoubleLineExclusive(), share ? plugin : nullptr };
+                IPluginItem::TaskbarSegments segments{};
+                if (plugin && plugin->GetAPIVersion() >= 4 && custom->IsCustomDraw() &&
+                    custom->OnItemInfo(IPluginItem::IIT_TASKBAR_SEGMENTS, &segments, m_pDC->GetSafeHdc()))
+                {
+                    column_item.segments = segments.count;
+                    column_item.inset = segments.inset;
+                    column_item.gap = segments.gap;
+                    column_item.minimum_width = segments.minimum_width;
+                }
+                items.push_back(column_item);
             }
 
             const int available = m_rcTaskbar.Height() - 2 * DPI(3);
             const int triple_height = theApp.m_taskbar_data.three_rows && available >= DPI(33)
                 ? min(DPI(42), available) : 0;
             const auto layout = TaskbarColumns::Arrange(items, DPI(theApp.m_taskbar_data.item_space),
-                DPI(theApp.m_taskbar_data.vertical_margin), TASKBAR_WND_HEIGHT, triple_height);
+                DPI(theApp.m_taskbar_data.vertical_margin), TASKBAR_WND_HEIGHT, triple_height, DPI(24));
             m_window_height = layout.height;
             m_window_width = layout.width;
             for (size_t i = 0; i < layout.cells.size(); ++i)
