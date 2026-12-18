@@ -857,6 +857,8 @@
     <ClInclude Include="TaskBarDlgDrawCommon.h" />
     <ClInclude Include="TaskbarHelper.h" />
     <ClInclude Include="TaskbarItemOrderHelper.h" />
+    <ClInclude Include="TaskbarOrderKeys.h" />
+    <ClInclude Include="TaskbarColumns.h" />
     <ClInclude Include="TaskBarSettingsDlg.h" />
     <ClInclude Include="Test.h" />
     <ClInclude Include="TinyXml2Helper.h" />

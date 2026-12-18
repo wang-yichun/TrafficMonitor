@@ -256,7 +256,9 @@ void CTrafficMonitorApp::LoadConfig()
         m_taskbar_data.auto_set_background_color = false;
 
     m_taskbar_data.item_order.Init();
-    m_taskbar_data.item_order.FromString(ini.GetString(L"task_bar", L"item_order", L""));
+    m_taskbar_data.three_rows = ini.GetBool(L"task_bar", L"three_rows", false);
+    m_taskbar_data.item_order.FromString(ini.GetString(L"task_bar", L"item_order", L""),
+        ini.GetString(L"task_bar", L"item_order_keys", L""));
     m_taskbar_data.plugin_display_item.FromString(ini.GetString(L"task_bar", L"plugin_display_item", L""));
     m_taskbar_data.auto_save_taskbar_color_settings_to_preset = ini.GetBool(L"task_bar", L"auto_save_taskbar_color_settings_to_preset", true);
 
@@ -412,7 +414,9 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"task_bar", L"light_default_style", m_taskbar_data.light_default_style);
     ini.WriteBool(L"task_bar", L"auto_set_background_color", m_taskbar_data.auto_set_background_color);
 
+    ini.WriteBool(L"task_bar", L"three_rows", m_taskbar_data.three_rows);
     ini.WriteString(L"task_bar", L"item_order", m_taskbar_data.item_order.ToString());
+    ini.WriteString(L"task_bar", L"item_order_keys", m_taskbar_data.item_order.OrderKeys());
     ini.WriteString(L"task_bar", L"plugin_display_item", m_taskbar_data.plugin_display_item.ToString());
     ini.WriteBool(L"task_bar", L"auto_save_taskbar_color_settings_to_preset", m_taskbar_data.auto_save_taskbar_color_settings_to_preset);
 

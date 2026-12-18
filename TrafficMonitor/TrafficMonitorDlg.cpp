@@ -2956,11 +2956,17 @@ void CTrafficMonitorDlg::OnDisplaySettings()
 {
     // TODO: 在此添加命令处理程序代码
     CSetItemOrderDlg dlg;
+    dlg.three_rows = theApp.m_taskbar_data.three_rows;
     dlg.SetItemOrder(theApp.m_taskbar_data.item_order.GetItemOrderConst());
     dlg.SetDisplayItem(theApp.m_taskbar_data.display_item);
     dlg.SetPluginDisplayItem(theApp.m_taskbar_data.plugin_display_item);
     if (dlg.DoModal() == IDOK)
     {
+        theApp.m_taskbar_data.three_rows = dlg.three_rows;
+        if (dlg.three_rows)
+        {
+            theApp.m_taskbar_data.horizontal_arrange = false;
+        }
         theApp.m_taskbar_data.item_order.SetOrder(dlg.GetItemOrder());
         theApp.m_taskbar_data.display_item = dlg.GetDisplayItem();
         theApp.m_taskbar_data.plugin_display_item = dlg.GetPluginDisplayItem();

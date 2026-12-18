@@ -77,6 +77,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\Projects\TrafficMonit
 
 构建和哈希检查不等同于真实任务栏、弹窗或新电脑干净安装验收。最后报告已完成项和仍需用户交互的项目，不要声称未做过的 UI 检查已通过。
 
+## 任务栏顺序与三行显示
+
+2026-12-18（Windows x64）。首次加载旧配置或在「显示设置」里恢复默认顺序时，宿主将七个监控项按 Codex quota、WorkBuddyCN、MiniMaxCodeCN、TraeCN、Qoder、QoderCN、WorkBuddy 排列，保留其他项目的位置和勾选。常规更新保留 `config.ini`。宿主按 `[task_bar]` 的 `item_order_keys` 恢复后续手动排序，同时写入旧版数字 `item_order`。暂时缺少的插件仍保留排序位置。
+
+右键任务栏监控 → 显示设置 → 每列三行（`three_rows`）。勾选后关闭「水平排列」，取消后恢复两行。横向任务栏每列最多排三个普通项目，Codex 独占一列并居中。三行列最高 42 DIP，上下各预留约 3 DIP，空间不足时回退两行。新配置默认两行，本机已启用三行。AIUsage 按行高调整文字，保留 2 DIP 进度条。
+
+本机 Release x64 构建、备份部署及宿主 SHA256 核对通过。两次启动确认加载 CodexUsage 和 AIUsage，顺序及勾选保留。144 DPI 实测任务栏高 72 px，监控高 63 px，上下留白 4 / 5 px，实际画面确认三行顺序。96 / 120 / 144 / 192 DPI 布局与 GDI 绘制测试通过，其他 DPI 未做真机验收。可在 VS 开发者命令行用 `cl /EHsc /std:c++17 tests\TaskbarColumnsTests.cpp` 编译并运行布局和排序测试。
+
 ## 后续更新与回滚
 
 2026-12-10（Windows）：重启脚本提权后只等待 PowerShell 子脚本退出，避免把常驻的 TrafficMonitor 进程也纳入等待。主窗口仍遵循安装目录 `config.ini` 的 `hide_main_window` 设置。

@@ -76,11 +76,13 @@ void CWin11TaskbarDlg::AdjustTaskbarWndPos(bool force_adjust)
         //在这种情况下m_rcTaskbar的高度要大于m_rcBar的高度，正常情况下，它们的高度相同
         //但是当任务栏上没有任何图标时，m_rcBar的高度会变为0，因此使用rcStart代替
         m_rect.MoveToY((m_rcStart.Height() - m_rect.Height()) / 2 + (m_rcTaskbar.Height() - m_rcStart.Height()) + DPI(theApp.m_taskbar_data.window_offset_top));
-        ////确保垂直方向不超出屏幕边界
-        //if (m_rect.top < 0)
-        //    m_rect.MoveToY(0);
-        //if (m_rcTaskbar.Height() > m_rect.Height() && m_rect.bottom > m_rcTaskbar.Height())
-        //    m_rect.MoveToY(m_rcTaskbar.Height() - m_rect.Height());
+        if (theApp.m_taskbar_data.three_rows && m_rect.Height() > TASKBAR_WND_HEIGHT)
+        {
+            const int inset = DPI(3);
+            const int last_top = m_rcTaskbar.Height() - inset - m_rect.Height();
+            if (last_top >= inset)
+                m_rect.MoveToY(std::clamp(static_cast<int>(m_rect.top), inset, last_top));
+        }
 
         MoveWindow(m_rect);
     }

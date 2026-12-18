@@ -313,6 +313,7 @@ struct TaskBarSettingData : public PublicSettingData
     int secondary_display_index{};      //在第几个副显示器上显示任务栏窗口
     bool value_right_align{ false };    //数值是否右对齐
     int digits_number{ 4 };             //数据位数
+    bool three_rows{};                 // 允许每列显示三行
     bool horizontal_arrange{ true };    //水平排列
     bool show_status_bar{ true };       //显示 CPU/内存的状态条
     bool tbar_wnd_on_left{ false };     //如果为true，则任务栏窗口显示在任务栏的左侧（或上方）

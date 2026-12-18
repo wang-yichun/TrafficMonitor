@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "TaskbarItemOrderHelper.h"
+#include "TaskbarOrderKeys.h"
 #include "Common.h"
 #include "TrafficMonitor.h"
 
@@ -13,6 +14,7 @@ CTaskbarItemOrderHelper::CTaskbarItemOrderHelper(bool displayed_only)
 
 void CTaskbarItemOrderHelper::Init()
 {
+    m_all_item_in_default_order.clear();
     for (const auto& item : theApp.m_plugins.AllDisplayItemsWithPlugins())
     {
         m_all_item_in_default_order.push_back(item);
@@ -37,16 +39,58 @@ std::vector<CommonDisplayItem> CTaskbarItemOrderHelper::GetAllDisplayItemsWithOr
     return items;
 }
 
-void CTaskbarItemOrderHelper::FromString(const std::wstring& str)
+void CTaskbarItemOrderHelper::FromString(const std::wstring& str, const std::wstring& keys)
 {
+    TaskbarOrder::Keys installed;
+    for (const auto& item : m_all_item_in_default_order)
+        installed.emplace_back(item.GetItemIniKeyName());
+
     m_item_order.clear();
-    std::vector<std::wstring> str_list;
-    CCommon::StringSplit(str, L',', str_list);
-    for (const auto& s : str_list)
+    m_saved_keys.clear();
+    if (keys.empty())
     {
-        m_item_order.push_back(_wtoi(s.c_str()));
+        std::vector<std::wstring> indices;
+        CCommon::StringSplit(str, L',', indices);
+        for (const auto& index : indices)
+            m_item_order.push_back(_wtoi(index.c_str()));
+        NormalizeItemOrder();
+        for (int index : m_item_order)
+            m_saved_keys.push_back(installed[index]);
+        TaskbarOrder::Migrate(m_saved_keys);
+    }
+    else
+    {
+        CCommon::StringSplit(keys, L',', m_saved_keys);
+        CCommon::RemoveVectorDuplicateItem(m_saved_keys);
+        TaskbarOrder::AddNewItems(m_saved_keys, installed);
+    }
+
+    m_item_order.clear();
+    for (const auto& id : m_saved_keys)
+    {
+        const auto it = std::find(installed.begin(), installed.end(), id);
+        if (it != installed.end()) m_item_order.push_back(static_cast<int>(it - installed.begin()));
     }
     NormalizeItemOrder();
+}
+
+void CTaskbarItemOrderHelper::RestoreDefault()
+{
+    FromString(L"", L"");
+}
+
+std::wstring CTaskbarItemOrderHelper::OrderKeys() const
+{
+    TaskbarOrder::Keys active;
+    for (const auto& item : GetAllDisplayItemsWithOrder())
+        active.emplace_back(item.GetItemIniKeyName());
+    std::wstring result;
+    for (const auto& id : TaskbarOrder::Merge(m_saved_keys, active))
+    {
+        if (!result.empty()) result += L',';
+        result += id;
+    }
+    return result;
 }
 
 std::wstring CTaskbarItemOrderHelper::ToString() const

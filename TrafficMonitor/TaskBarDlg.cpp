@@ -12,6 +12,7 @@
 #include "DrawCommonFactory.h"
 #include "WindowsWebExperienceDetector.h"
 #include "TaskbarHelper.h"
+#include "TaskbarColumns.h"
 
 #ifdef DEBUG
 // DX调试信息捕获
@@ -762,6 +763,7 @@ void CTaskBarDlg::CalculateWindowSize()
         theApp.m_taskbar_data.display_item.Add(TDI_UP);        //至少显示一项
 
     m_item_widths.clear();
+    m_item_rects.clear();
     //显示项目的宽度
     std::map<CommonDisplayItem, ItemWidth> item_widths;
 
@@ -843,104 +845,34 @@ void CTaskBarDlg::CalculateWindowSize()
             }
             m_window_width += DPI(theApp.m_taskbar_data.item_space) * item_count;   //加上每个标签间的空隙
         }
-        else        //非水平排列时，每两个一组排列
+        else
         {
-            int current_x = DPI(theApp.m_taskbar_data.item_space); // 初始 X 坐标为左侧空隙
-            int item_space = DPI(theApp.m_taskbar_data.item_space);
-
-            //计算两个一组时上下区域的垂直位置
-            int item_height = m_window_height / 2;
-            int y_pos_up = -DPI(theApp.m_taskbar_data.vertical_margin) / 2;
-            int y_pos_down = y_pos_up + item_height + DPI(theApp.m_taskbar_data.vertical_margin);
-
-            int width0 = 0;
-            int max_width0 = 0;
-            bool has_first_item = false;
-            auto first_iter = m_item_widths.end(); // 用于保存当前列第一个项目的迭代器，以便后续修正其宽度
-
-            for (auto iter = m_item_widths.begin(); iter != m_item_widths.end(); ++iter)
+            std::vector<TaskbarColumns::Item> items;
+            items.reserve(m_item_widths.size());
+            for (const auto& item : m_item_widths)
             {
-                if (iter->IsDoubleLineExclusive())
-                {
-                    // 如果前面有未配对的单行项目，它现在被迫单独成列，应该占两行
-                    if (has_first_item)
-                    {
-                        int col_width = max_width0; // 占两行时，宽度使用 MaxWidth()
-                        m_item_rects[*first_iter].SetRect(current_x, 0, current_x + col_width, m_window_height);
-                        first_iter->is_double_line = true;
-
-                        current_x += col_width + item_space;
-                        has_first_item = false;
-                    }
-
-                    // 处理当前的独占双行项目，单独成列，占两行
-                    int col_width = iter->item_width.MaxWidth();
-                    m_item_rects[*iter].SetRect(current_x, 0, current_x + col_width, m_window_height);
-                    iter->is_double_line = true;
-
-                    current_x += col_width + item_space;
-                }
-                else
-                {
-                    iter->is_double_line = false;
-                    if (!has_first_item)
-                    {
-                        // 当前列的第一个项目（上半部分），占一行
-                        width0 = iter->item_width.TotalWidth();
-                        max_width0 = iter->item_width.MaxWidth();
-
-                        first_iter = iter;
-                        // 暂时设置 rect，right 边界会在配对成功或循环结束时根据列最大宽度进行修正
-                        m_item_rects[*iter].SetRect(current_x, y_pos_up, current_x + width0, y_pos_up + item_height);
-
-                        has_first_item = true;
-                    }
-                    else
-                    {
-                        // 当前列的第二个项目（下半部分），占一行，与第一个项目组成一列
-                        int col_width = max(width0, iter->item_width.TotalWidth());
-
-                        // 修正第一个项目的右边界，确保同一列的两个项目宽度一致
-                        m_item_rects[*first_iter].right = current_x + col_width;
-
-                        // 设置第二个项目的矩形区域
-                        m_item_rects[*iter].SetRect(current_x, y_pos_down, current_x + col_width, y_pos_down + item_height);
-
-                        // Opted-in custom items from the same plugin share one physical
-                        // border pixel. Keep the pair inside its existing column height.
-                        auto* upper = first_iter->PluginItem();
-                        auto* lower = iter->PluginItem();
-                        auto* upper_plugin = upper ? theApp.m_plugins.GetPluginByItem(upper) : nullptr;
-                        if (upper_plugin && upper_plugin->GetAPIVersion() >= 4 && lower
-                            && theApp.m_plugins.GetPluginByItem(lower) == upper_plugin
-                            && upper->IsCustomDraw() && lower->IsCustomDraw()
-                            && upper->OnItemInfo(IPluginItem::IIT_TASKBAR_SHARED_BORDER, nullptr, nullptr)
-                            && lower->OnItemInfo(IPluginItem::IIT_TASKBAR_SHARED_BORDER, nullptr, nullptr))
-                        {
-                            m_item_rects[*first_iter].top = 0;
-                            m_item_rects[*first_iter].bottom = item_height + 1;
-                            m_item_rects[*iter].top = item_height;
-                            m_item_rects[*iter].bottom = m_window_height;
-                        }
-
-                        current_x += col_width + item_space;
-                        has_first_item = false;
-                    }
-                }
+                auto* custom = item.PluginItem();
+                auto* plugin = custom ? theApp.m_plugins.GetPluginByItem(custom) : nullptr;
+                const bool share = plugin && plugin->GetAPIVersion() >= 4 && custom->IsCustomDraw() &&
+                    custom->OnItemInfo(IPluginItem::IIT_TASKBAR_SHARED_BORDER, nullptr, nullptr);
+                items.push_back({ item.item_width.TotalWidth(), item.item_width.MaxWidth(),
+                    item.IsDoubleLineExclusive(), share ? plugin : nullptr });
             }
 
-            // 循环结束后，如果还有未配对的单行项目（例如项目总数为奇数，且最后一个不是独占双行），它单独成列，应该占两行
-            if (has_first_item)
+            const int available = m_rcTaskbar.Height() - 2 * DPI(3);
+            const int triple_height = theApp.m_taskbar_data.three_rows && available >= DPI(33)
+                ? min(DPI(42), available) : 0;
+            const auto layout = TaskbarColumns::Arrange(items, DPI(theApp.m_taskbar_data.item_space),
+                DPI(theApp.m_taskbar_data.vertical_margin), TASKBAR_WND_HEIGHT, triple_height);
+            m_window_height = layout.height;
+            m_window_width = layout.width;
+            for (size_t i = 0; i < layout.cells.size(); ++i)
             {
-                int col_width = max_width0; // 占两行时，宽度使用 MaxWidth()
-                m_item_rects[*first_iter].SetRect(current_x, 0, current_x + col_width, m_window_height);
-                first_iter->is_double_line = true;
-
-                current_x += col_width + item_space;
+                auto& item = m_item_widths[i];
+                const auto& cell = layout.cells[i];
+                item.is_double_line = cell.full_column;
+                m_item_rects[item].SetRect(cell.left, cell.top, cell.right, cell.bottom);
             }
-
-            // 保存总宽度
-            m_window_width = current_x;
         }
     }
     else        //任务栏在桌面两侧时

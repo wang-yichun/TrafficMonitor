@@ -11,7 +11,9 @@ public:
     //根据设定的顺序获取任务窗口每个显示项目
     std::vector<CommonDisplayItem> GetAllDisplayItemsWithOrder() const;
 
-    void FromString(const std::wstring& str);
+    void FromString(const std::wstring& str, const std::wstring& keys);
+    std::wstring OrderKeys() const;
+    void RestoreDefault();
     std::wstring ToString() const;
     void SetOrder(const vector<int>& item_order);
     const vector<int>& GetItemOrderConst() const;
@@ -27,5 +29,6 @@ private:
 private:
     vector<int> m_item_order;   //保存每个项目的顺序
     vector<CommonDisplayItem> m_all_item_in_default_order;    //以默认顺序保存的所有显示项目
+    std::vector<std::wstring> m_saved_keys;
     bool m_displayed_only;
 };

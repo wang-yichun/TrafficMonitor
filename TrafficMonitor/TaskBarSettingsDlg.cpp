@@ -704,6 +704,7 @@ void CTaskBarSettingsDlg::OnBnClickedHorizontalArrangeCheck()
 {
     // TODO: 在此添加控件通知处理程序代码
     m_data.horizontal_arrange = (((CButton*)GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK))->GetCheck() != 0);
+    if (m_data.horizontal_arrange) m_data.three_rows = false;
 }
 
 
@@ -851,11 +852,18 @@ void CTaskBarSettingsDlg::OnBnClickedSetOrderButton()
 {
     // TODO: 在此添加控件通知处理程序代码
     CSetItemOrderDlg dlg;
+    dlg.three_rows = m_data.three_rows;
     dlg.SetItemOrder(m_data.item_order.GetItemOrderConst());
     dlg.SetDisplayItem(m_data.display_item);
     dlg.SetPluginDisplayItem(m_data.plugin_display_item);
     if (dlg.DoModal() == IDOK)
     {
+        m_data.three_rows = dlg.three_rows;
+        if (dlg.three_rows)
+        {
+            m_data.horizontal_arrange = false;
+            CheckDlgButton(IDC_HORIZONTAL_ARRANGE_CHECK, BST_UNCHECKED);
+        }
         m_data.item_order.SetOrder(dlg.GetItemOrder());
         m_data.display_item = dlg.GetDisplayItem();
         m_data.plugin_display_item = dlg.GetPluginDisplayItem();

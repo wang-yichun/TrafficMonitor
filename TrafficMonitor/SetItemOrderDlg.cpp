@@ -77,6 +77,7 @@ BOOL CSetItemOrderDlg::OnInitDialog()
     // TODO:  在此添加额外的初始化
     SetIcon(theApp.GetMenuIcon(IDI_ITEM), FALSE);		// 设置小图标
 
+    CheckDlgButton(IDC_THREE_ROWS_CHECK, three_rows ? BST_CHECKED : BST_UNCHECKED);
     m_list_ctrl.SetItemHeight(0, DPI(20));
     EnableCtrl(-1);
     ShowItem();
@@ -179,9 +180,7 @@ void CSetItemOrderDlg::OnBnClickedMoveDownButton()
 void CSetItemOrderDlg::OnBnClickedRestoreDefaultButton()
 {
     // TODO: 在此添加控件通知处理程序代码
-    auto item_list{ m_item_order.GetItemOrder() };
-    std::sort(item_list.begin(), item_list.end());
-    m_item_order.SetOrder(item_list);
+    m_item_order.RestoreDefault();
     ShowItem();
 }
 
@@ -228,5 +227,6 @@ void CSetItemOrderDlg::OnOK()
     if (m_display_item.IsEmpty() && m_plugin_item.data().empty())
         m_display_item.Add(TDI_UP);
 
+    three_rows = IsDlgButtonChecked(IDC_THREE_ROWS_CHECK) == BST_CHECKED;
     CBaseDialog::OnOK();
 }

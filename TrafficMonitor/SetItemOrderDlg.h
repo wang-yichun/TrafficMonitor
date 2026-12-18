@@ -11,6 +11,8 @@ public:
     CSetItemOrderDlg(CWnd* pParent = nullptr);   // 标准构造函数
     virtual ~CSetItemOrderDlg();
 
+    bool three_rows{};
+
     //设置/获取显示顺序
     void SetItemOrder(const std::vector<int>& item_order);
     const std::vector<int>& GetItemOrder() const;
